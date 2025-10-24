@@ -1,60 +1,115 @@
 /*
-  Contactless Gesture Automation
+  Smart Car Obstacle Avoidance
   Developed by: Adebisi Quadri Damilare (Dray)
-  Description: Arduino-based gesture-controlled automation system
+  Description: Arduino-based autonomous vehicle that detects and avoids obstacles
 */
 
-#include <Wire.h>
-#include <Adafruit_APDS9960.h>
-#include <LiquidCrystal.h>
+#include <Servo.h>
 
-Adafruit_APDS9960 apds;
-LiquidCrystal lcd(7, 6, 5, 4, 3, 2);
-int relay1 = 8;
-int relay2 = 9;
-int selectedDevice = 0;
+#define trigPin 10
+#define echoPin 11
+#define enA 5
+#define in1 7
+#define in2 8
+#define enB 6
+#define in3 9
+#define in4 10
+#define servoPin 3
+
+Servo servo;
+
+long duration;
+int distance;
 
 void setup() {
   Serial.begin(9600);
-  lcd.begin(16, 2);
-  pinMode(relay1, OUTPUT);
-  pinMode(relay2, OUTPUT);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
 
-  if (!apds.begin()) {
-    Serial.println("Error initializing APDS-9960 sensor");
-    lcd.print("Sensor Error");
-    while (1);
-  }
+  pinMode(in1, OUTPUT);
+  pinMode(in2, OUTPUT);
+  pinMode(in3, OUTPUT);
+  pinMode(in4, OUTPUT);
+  pinMode(enA, OUTPUT);
+  pinMode(enB, OUTPUT);
 
-  apds.enableProximity(true);
-  apds.enableGesture(true);
-  lcd.print("Gesture System Ready");
+  servo.attach(servoPin);
+  servo.write(90); // Forward position
+  Serial.println("Smart Car Obstacle Avoidance Initialized");
 }
 
 void loop() {
-  if (apds.gestureValid()) {
-    int gesture = apds.readGesture();
-    switch (gesture) {
-      case APDS9960_UP:
-        digitalWrite(relay1, LOW);
-        lcd.clear();
-        lcd.print("Device OFF");
-        break;
-      case APDS9960_DOWN:
-        digitalWrite(relay1, HIGH);
-        lcd.clear();
-        lcd.print("Device ON");
-        break;
-      case APDS9960_LEFT:
-        selectedDevice = (selectedDevice == 0) ? 1 : 0;
-        lcd.clear();
-        lcd.print("Device Switched");
-        break;
-      case APDS9960_RIGHT:
-        selectedDevice = (selectedDevice == 1) ? 0 : 1;
-        lcd.clear();
-        lcd.print("Next Device");
-        break;
+  distance = getDistance();
+  Serial.print("Distance: ");
+  Serial.println(distance);
+
+  if (distance < 20) {
+    stopCar();
+    delay(300);
+    servo.write(45);
+    delay(500);
+    int leftDist = getDistance();
+
+    servo.write(135);
+    delay(500);
+    int rightDist = getDistance();
+
+    servo.write(90); // Reset position
+    delay(200);
+
+    if (leftDist > rightDist) {
+      turnLeft();
+      delay(500);
+    } else {
+      turnRight();
+      delay(500);
     }
+  } else {
+    moveForward();
   }
+}
+
+int getDistance() {
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  duration = pulseIn(echoPin, HIGH);
+  int distance = duration * 0.034 / 2;
+  return distance;
+}
+
+void moveForward() {
+  digitalWrite(in1, HIGH);
+  digitalWrite(in2, LOW);
+  digitalWrite(in3, HIGH);
+  digitalWrite(in4, LOW);
+  analogWrite(enA, 200);
+  analogWrite(enB, 200);
+}
+
+void turnLeft() {
+  digitalWrite(in1, LOW);
+  digitalWrite(in2, HIGH);
+  digitalWrite(in3, HIGH);
+  digitalWrite(in4, LOW);
+  analogWrite(enA, 150);
+  analogWrite(enB, 150);
+}
+
+void turnRight() {
+  digitalWrite(in1, HIGH);
+  digitalWrite(in2, LOW);
+  digitalWrite(in3, LOW);
+  digitalWrite(in4, HIGH);
+  analogWrite(enA, 150);
+  analogWrite(enB, 150);
+}
+
+void stopCar() {
+  digitalWrite(in1, LOW);
+  digitalWrite(in2, LOW);
+  digitalWrite(in3, LOW);
+  digitalWrite(in4, LOW);
 }
