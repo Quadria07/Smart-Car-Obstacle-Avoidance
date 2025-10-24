@@ -1,0 +1,32 @@
+CONNECTION GUIDE
+----------------
+
+APDS-9960 Gesture Sensor → Arduino UNO
+---------------------------------------
+VCC → 5V
+GND → GND
+SDA → A4
+SCL → A5
+
+LCD Display → Arduino UNO
+--------------------------
+RS → 7
+E → 6
+D4 → 5
+D5 → 4
+D6 → 3
+D7 → 2
+VCC → 5V
+GND → GND
+
+Relay Module → Arduino UNO
+---------------------------
+IN1 → 8
+IN2 → 9
+VCC → 5V
+GND → GND
+
+Power Supply
+-------------
+Arduino powered via USB or 5V adapter.
+Relays powered by 5V from Arduino.
